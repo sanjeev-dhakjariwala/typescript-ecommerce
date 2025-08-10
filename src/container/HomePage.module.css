@@ -1,0 +1,21 @@
+.productTable {
+  border: 1px solid #333;
+  border-collapse: collapse;
+}
+.productTable th,
+.productTable td {
+  border: 1px solid #333;
+  padding: 8px;
+  text-align: left;
+  text-transform: capitalize;
+}
+.productImage {
+  width: 50px;
+  height: 50px;
+}
+.search {
+  padding: 8px;
+  margin-bottom: 16px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
