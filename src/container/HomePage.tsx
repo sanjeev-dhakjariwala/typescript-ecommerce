@@ -1,4 +1,4 @@
-import { useEffect, useState, type FC } from "react";
+import { useEffect, useState, useRef, useMemo, useCallback, useReducer, useLayoutEffect, type FC } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { API_URL } from "../utils/constants";
 import type { ProductData } from "../utils/types";
@@ -10,15 +10,57 @@ const fetchProducts = async (): Promise<ProductData[]> => {
   return res.json();
 };
 
+// useReducer example
+function counterReducer(state: number, action: { type: "inc" | "dec" }) {
+  switch (action.type) {
+    case "inc":
+      return state + 1;
+    case "dec":
+      return state - 1;
+    default:
+      return state;
+  }
+}
+
 const HomePage: FC = () => {
+  // useState
   const [searchtext, setSearchText] = useState("");
+
+  // useReducer
+  const [count, dispatch] = useReducer(counterReducer, 0);
+
+  // useRef
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // useQuery
   const { data, error, isLoading } = useQuery<Array<ProductData>, Error>({
     queryKey: ["products"],
     queryFn: fetchProducts,
   });
 
+  // useEffect
   useEffect(() => {
     console.log("Component mounted or updated");
+  }, []);
+
+  // useLayoutEffect
+  useLayoutEffect(() => {
+    if (inputRef.current) {
+      inputRef.current.style.backgroundColor = "#f9f9f9";
+    }
+  }, []);
+
+  // useMemo
+  const filteredData = useMemo(() => {
+    return data?.filter((item) =>
+      item.title.toLowerCase().includes(searchtext.toLowerCase())
+    );
+  }, [data, searchtext]);
+
+  // useCallback
+  const handleSearchChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchText(e.target.value);
+    console.log("Search text changed:", e.target.value);
   }, []);
 
   if (error) {
@@ -26,19 +68,27 @@ const HomePage: FC = () => {
   }
   return (
     <>
+      {/* useReducer example */}
+      <div style={{ marginBottom: "16px" }}>
+        <button onClick={() => dispatch({ type: "dec" })}>-</button>
+        <span style={{ margin: "0 8px" }}>Count: {count}</span>
+        <button onClick={() => dispatch({ type: "inc" })}>+</button>
+      </div>
+
       {isLoading ? (
         "Loading...."
       ) : (
         <>
+          {/* useRef example */}
           <input
+            ref={inputRef}
             className={styles.search}
             placeholder="Search..."
             type="text"
             name="search"
-            onChange={(e) => {
-              setSearchText(e.target.value);
-            }}
-          ></input>
+            value={searchtext}
+            onChange={handleSearchChange}
+          />
           <table className={styles.productTable}>
             <thead className={styles.tableHeader}>
               <tr>
@@ -50,27 +100,23 @@ const HomePage: FC = () => {
               </tr>
             </thead>
             <tbody>
-              {data
-                ?.filter((item) =>
-                  item.title.toLowerCase().includes(searchtext.toLowerCase())
-                )
-                .map((item) => {
-                  return (
-                    <tr key={`${item?.title}${item?.id}`}>
-                      <td>{item?.title}</td>
-                      <td>{item?.price}</td>
-                      <td>{item?.description}</td>
-                      <td>{item.category}</td>
-                      <td>
-                        <img
-                          className={styles.productImage}
-                          src={`${item.image}`}
-                          alt={item?.title}
-                        />
-                      </td>
-                    </tr>
-                  );
-                })}
+              {filteredData?.map((item) => {
+                return (
+                  <tr key={`${item?.title}${item?.id}`}>
+                    <td>{item?.title}</td>
+                    <td>{item?.price}</td>
+                    <td>{item?.description}</td>
+                    <td>{item.category}</td>
+                    <td>
+                      <img
+                        className={styles.productImage}
+                        src={`${item.image}`}
+                        alt={item?.title}
+                      />
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </>
